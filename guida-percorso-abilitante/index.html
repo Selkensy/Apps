@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Percorso Abilitante e Iscrizione con Riserva — Guida Operativa</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --accent: #1e3a5f;
+      --accent-hover: #162c49;
+      --accent-soft: #eef2f7;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --ok-text: #14532d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --ok-accent: #16a34a;
+
+      --warn-text: #78350f;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-accent: #d97706;
+
+      --err-text: #7f1d1d;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-accent: #dc2626;
+
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 32px 16px 64px;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .header h1 {
+      font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      color: var(--ink-secondary);
+      font-size: 0.98rem;
+      max-width: 72ch;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .summary-item {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .summary-item span {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .summary-item strong {
+      font-size: 0.92rem;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Navigation */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .tab-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+
+    .card-subtitle {
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+      margin-bottom: 22px;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 28px;
+      position: relative;
+    }
+
+    .step-tab {
+      position: relative;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .step-tab:hover {
+      border-color: var(--border-strong);
+      background: #f1f5f9;
+    }
+
+    .step-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .step-tab.completed .step-num {
+      background: var(--ok-accent);
+      color: #ffffff;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: var(--ink-secondary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-tab.active .step-num {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-short {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* Step Detail */
+    .step-detail {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .step-detail-header {
+      padding: 18px 22px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .step-detail-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .status-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .status-pill.critical {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .status-pill.standard {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #cbd5e1;
+    }
+
+    .status-pill.final {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .step-detail-body {
+      padding: 22px;
+    }
+
+    .step-text {
+      font-size: 0.98rem;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .implication-box {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--accent);
+      padding: 14px 16px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 18px;
+    }
+
+    .implication-box .box-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .implication-box p {
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    .quote-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 13px 16px;
+      background: #ffffff;
+    }
+
+    .quote-box .box-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .quote-box blockquote {
+      font-size: 0.89rem;
+      color: var(--ink-secondary);
+      font-style: italic;
+    }
+
+    .step-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      gap: 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .step-counter {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* Checklist */
+    .checklist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .progress-tag {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .checklist {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .checklist li:hover {
+      border-color: var(--border-strong);
+      background: #ffffff;
+    }
+
+    .checklist input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checklist li span {
+      font-size: 0.93rem;
+      color: var(--ink);
+    }
+
+    .checklist li.done {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .checklist li.done span {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    /* Date Checker */
+    .date-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .field {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .field p {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+
+    .field input[type="date"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+    }
+
+    .field input[type="date"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
+    }
+
+    /* Visual Timeline */
+    .timeline-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      background: var(--surface-subtle);
+      margin-bottom: 18px;
+    }
+
+    .timeline-caption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .timeline-track {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tl-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 14px 16px;
+    }
+
+    .tl-card.highlight-ok {
+      border-color: var(--ok-accent);
+    }
+
+    .tl-card.highlight-err {
+      border-color: var(--err-accent);
+    }
+
+    .tl-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .tl-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .tl-date {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 6px;
+    }
+
+    .tl-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      min-width: 96px;
+    }
+
+    .verdict {
+      display: none;
+      border-radius: 8px;
+      padding: 18px 20px;
+      border: 1px solid transparent;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .verdict.show {
+      display: flex;
+    }
+
+    .verdict.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .verdict.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .verdict.err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .verdict svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .verdict h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .verdict p {
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    /* Glossary Accordion */
+    .accordion {
+      display: grid;
+      gap: 10px;
+    }
+
+    .acc-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .acc-item.open {
+      border-color: var(--accent);
+    }
+
+    .acc-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 16px 20px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .acc-trigger:hover {
+      background: var(--surface-subtle);
+    }
+
+    .acc-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--ink-muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .acc-item.open .acc-chevron {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+
+    .acc-content {
+      display: none;
+      padding: 0 20px 18px;
+      font-size: 0.93rem;
+      color: var(--ink-secondary);
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .acc-item.open .acc-content {
+      display: block;
+    }
+
+    /* Responsive */
+    @media (max-width: 720px) {
+      .header, .card {
+        padding: 20px;
+      }
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+      .tabs {
+        flex-direction: column;
+      }
+      .stepper {
+        grid-template-columns: 1fr;
+      }
+      .step-tab {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+      .date-grid {
+        grid-template-columns: 1fr;
+      }
+      .timeline-track {
+        grid-template-columns: 1fr;
+      }
+      .tl-connector svg {
+        transform: rotate(90deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="eyebrow">Guida Operativa alla Comunicazione</div>
+      <h1>Percorso Abilitante e Iscrizione con Riserva</h1>
+      <p>
+        La comunicazione ricevuta conferma la possibilità di partecipare alle selezioni. L'iscrizione e il successivo rilascio del titolo abilitante restano però vincolati al riconoscimento ministeriale e al rispetto di un ordine cronologico preciso.
+      </p>
+
+      <div class="summary-strip">
+        <div class="summary-item">
+          <span>Esito immediato</span>
+          <strong>Accesso alle selezioni confermato</strong>
+        </div>
+        <div class="summary-item">
+          <span>Modalità di iscrizione</span>
+          <strong>Ammissione con riserva</strong>
+        </div>
+        <div class="summary-item">
+          <span>Vincolo determinante</span>
+          <strong>Domanda al MIM prima della scadenza</strong>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="iter" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        Iter passo per passo
+      </button>
+      <button class="tab-btn" data-tab="date" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Verifica tempistiche
+      </button>
+      <button class="tab-btn" data-tab="glossario" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Terminologia
+      </button>
+    </nav>
+
+    <!-- TAB 1: ITER -->
+    <section id="tab-iter" class="panel active">
+      <div class="card">
+        <h2 class="card-title">Sequenza procedurale</h2>
+        <p class="card-subtitle">Seleziona ciascuna fase per consultare il significato pratico e il riferimento testuale nella comunicazione.</p>
+
+        <div class="stepper" id="stepperNav">
+          <button class="step-tab active" data-step="0">
+            <span class="step-num">1</span>
+            <span class="step-short">Requisito date</span>
+          </button>
+          <button class="step-tab" data-step="1">
+            <span class="step-num">2</span>
+            <span class="step-short">Selezioni</span>
+          </button>
+          <button class="step-tab" data-step="2">
+            <span class="step-num">3</span>
+            <span class="step-short">Iscrizione con riserva</span>
+          </button>
+          <button class="step-tab" data-step="3">
+            <span class="step-num">4</span>
+            <span class="step-short">Scioglimento riserva</span>
+          </button>
+          <button class="step-tab" data-step="4">
+            <span class="step-num">5</span>
+            <span class="step-short">Abilitazione</span>
+          </button>
+        </div>
+
+        <div id="stepDetail" class="step-detail"></div>
+
+        <div class="step-controls">
+          <button class="btn btn-secondary" id="prevBtn">Fase precedente</button>
+          <span class="step-counter" id="stepCounter">Fase 1 di 5</span>
+          <button class="btn btn-primary" id="nextBtn">Fase successiva</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="checklist-header">
+          <div>
+            <h2 class="card-title" style="margin-bottom:2px;">Promemoria operativo</h2>
+            <p style="font-size:0.88rem; color:var(--ink-secondary);">Passaggi pratici da verificare e tenere tracciati.</p>
+          </div>
+          <span class="progress-tag" id="checklistProgress">0 di 4 completati</span>
+        </div>
+
+        <ul class="checklist" id="checklist">
+          <li>
+            <input type="checkbox" />
+            <span>Verificare sulla ricevuta o sul protocollo che la data di invio della domanda al Ministero sia <strong>precedente</strong> alla scadenza di iscrizione al Percorso Abilitante.</span>
+          </li>
+          <li>
+            <input type="checkbox" />
+            <span>Presentare la domanda di partecipazione alle selezioni entro i termini stabiliti dal bando.</span>
+          </li>
+          <li>
+            <input type="checkbox" />
+            <span>In caso di posizione utile in graduatoria, perfezionare l'iscrizione <strong>con riserva</strong> allegando la documentazione che attesta l'avvenuto invio al Ministero.</span>
+          </li>
+          <li>
+            <input type="checkbox" />
+            <span>Trasmettere il decreto di riconoscimento all'ente o all'università non appena rilasciato dal Ministero, così da sciogliere la riserva e ottenere il titolo finale.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATE CHECKER -->
+    <section id="tab-date" class="panel">
+      <div class="card">
+        <h2 class="card-title">Verifica dell'ordine cronologico</h2>
+        <p class="card-subtitle">
+          Inserisci le due date per controllare se la tua posizione rispetta il vincolo indicato nell'ultimo periodo della comunicazione.
+        </p>
+
+        <div class="date-grid">
+          <div class="field">
+            <label for="dateMinistero">Data presentazione domanda al Ministero</label>
+            <p>Data di invio/protocollazione della richiesta di riconoscimento alla Direzione generale.</p>
+            <input type="date" id="dateMinistero" />
+          </div>
+          <div class="field">
+            <label for="dateScadenza">Termine iscrizione al Percorso Abilitante</label>
+            <p>Data di scadenza prevista dal bando per l'iscrizione al percorso.</p>
+            <input type="date" id="dateScadenza" />
+          </div>
+        </div>
+
+        <div class="timeline-box">
+          <div class="timeline-caption">Sequenza richiesta dal bando</div>
+          <div class="timeline-track">
+            <div class="tl-card" id="tlCardA">
+              <div class="tl-tag">1. Evento preliminare</div>
+              <div class="tl-title">Invio domanda di riconoscimento al Ministero</div>
+              <div class="tl-date" id="tlDateA">Data non inserita</div>
+            </div>
+
+            <div class="tl-connector">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <span id="tlDelta">deve precedere</span>
+            </div>
+
+            <div class="tl-card" id="tlCardB">
+              <div class="tl-tag">2. Scadenza successiva</div>
+              <div class="tl-title">Termine iscrizione al Percorso Abilitante</div>
+              <div class="tl-date" id="tlDateB">Data non inserita</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="verdictBox" class="verdict">
+          <div id="verdictIcon"></div>
+          <div>
+            <h3 id="verdictTitle"></h3>
+            <p id="verdictText"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GLOSSARIO -->
+    <section id="tab-glossario" class="panel">
+      <div class="card">
+        <h2 class="card-title">Terminologia della comunicazione</h2>
+        <p class="card-subtitle">Significato puntuale delle espressioni amministrative presenti nel testo ricevuto.</p>
+
+        <div class="accordion" id="glossaryAccordion">
+          <div class="acc-item open">
+            <button class="acc-trigger">
+              Posizione utile in graduatoria
+              <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="acc-content">
+              Indica il superamento della selezione con un punteggio che consente di rientrare nel numero di posti effettivamente disponibili per il percorso.
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button class="acc-trigger">
+              Iscrizione con riserva
+              <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="acc-content">
+              È un'ammissione provvisoria al percorso formativo. Permette di iniziare regolarmente le attività didattiche mentre si attende la conclusione dell'istruttoria di riconoscimento da parte del Ministero, subordinando però la validità finale all'esito positivo di tale verifica.
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button class="acc-trigger">
+              Scioglimento della riserva
+              <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="acc-content">
+              È l'atto con cui la posizione dello studente passa da provvisoria a definitiva. Avviene quando il Ministero emette il decreto di riconoscimento del titolo e l'interessato lo trasmette all'ente o all'università che gestisce il percorso.
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button class="acc-trigger">
+              Direzione generale per gli ordinamenti scolastici e la valutazione del sistema nazionale di istruzione
+              <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="acc-content">
+              È l'articolazione interna del Ministero dell'Istruzione e del Merito (MIM) competente per l'esame e il riconoscimento dei titoli di studio (in genere conseguiti all'estero) ai fini dell'esercizio della professione docente in Italia.
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button class="acc-trigger">
+              Antecedente al termine previsto
+              <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="acc-content">
+              Richiede che la data di presentazione della domanda di riconoscimento sia precedente alla scadenza fissata per l'iscrizione al Percorso Abilitante. Non è necessario aver già ottenuto risposta dal Ministero entro tale data, ma è indispensabile aver già inoltrato formalmente l'istanza.
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button class="acc-trigger">
+              Conseguimento dell'abilitazione
+              <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="acc-content">
+              Rilascio formale del titolo abilitante all'insegnamento al termine del percorso. Se gli esami e le attività si concludono prima che il Ministero si esprima sul riconoscimento, il conseguimento formale rimane in sospeso fino allo scioglimento della riserva.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- DATI FASI ---
+    const steps = [
+      {
+        title: "1. Requisito preliminare sulle tempistiche",
+        badge: "Condizione vincolante",
+        badgeClass: "critical",
+        text: "La domanda di riconoscimento del titolo presso il Ministero deve risultare presentata <strong>prima</strong> del termine di scadenza previsto per l'iscrizione al Percorso Abilitante.",
+        implication: "Non è necessario aver già ricevuto il decreto di riconoscimento entro la scadenza del bando: fa fede esclusivamente la data di presentazione (invio/protocollo) dell'istanza al Ministero.",
+        quote: "«La data di presentazione della domanda di riconoscimento alla Direzione generale per gli ordinamenti scolastici e la valutazione del sistema nazionale di istruzione, deve essere antecedente al termine previsto per la presentazione della domanda di iscrizione al Percorso Abilitante»"
+      },
+      {
+        title: "2. Iscrizione alle selezioni",
+        badge: "Ammessa",
+        badgeClass: "standard",
+        text: "L'amministrazione conferma che puoi procedere regolarmente con l'iscrizione alle selezioni di accesso, anche se la procedura di riconoscimento presso il Ministero è ancora pendente.",
+        implication: "La mancanza del riconoscimento definitivo in questa fase non costituisce motivo di esclusione dalle prove o dalla valutazione per la graduatoria.",
+        quote: "«le confermiamo che può procedere con l'iscrizione alle selezioni.»"
+      },
+      {
+        title: "3. Ammissione e iscrizione con riserva",
+        badge: "Stato provvisorio",
+        badgeClass: "standard",
+        text: "Se superi la selezione e ti collochi in posizione utile in graduatoria, puoi perfezionare l'iscrizione al Percorso Abilitante <strong>con riserva</strong>.",
+        implication: "Puoi iniziare a frequentare e sostenere regolarmente le attività previste dal percorso mentre attendi la definizione della pratica ministeriale.",
+        quote: "«Qualora dovesse risultare in posizione utile in graduatoria, potrà iscriversi con riserva al Percorso Abilitante»"
+      },
+      {
+        title: "4. Scioglimento della riserva",
+        badge: "Regolarizzazione",
+        badgeClass: "critical",
+        text: "Una volta ricevuto il provvedimento positivo di riconoscimento da parte del Ministero, devi trasmetterlo all'ente o all'università per trasformare l'iscrizione da provvisoria a definitiva.",
+        implication: "Fino a questo passaggio la tua posizione amministrativa resta condizionata all'esito dell'istruttoria ministeriale.",
+        quote: "«...solo dopo lo scioglimento della suddetta riserva.»"
+      },
+      {
+        title: "5. Conseguimento dell'abilitazione",
+        badge: "Esito finale",
+        badgeClass: "final",
+        text: "Il rilascio formale dell'abilitazione avviene esclusivamente dopo lo scioglimento della riserva (oltre al completamento regolare del percorso formativo).",
+        implication: "Qualora tu completi il percorso prima della risposta del Ministero, il percorso svolto non va perso, ma il conseguimento formale del titolo resta sospeso fino al riconoscimento definitivo.",
+        quote: "«...ma potrà conseguire l'abilitazione solo dopo lo scioglimento della suddetta riserva.»"
+      }
+    ];
+
+    let currentStep = 0;
+    const stepDetailEl = document.getElementById("stepDetail");
+    const stepTabs = document.querySelectorAll(".step-tab");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const stepCounter = document.getElementById("stepCounter");
+
+    function renderStep(index) {
+      currentStep = index;
+      const s = steps[index];
+
+      stepDetailEl.innerHTML = `
+        <div class="step-detail-header">
+          <h2>${s.title}</h2>
+          <span class="status-pill ${s.badgeClass}">${s.badge}</span>
+        </div>
+        <div class="step-detail-body">
+          <p class="step-text">${s.text}</p>
+          <div class="implication-box">
+            <div class="box-label">Cosa comporta in pratica</div>
+            <p>${s.implication}</p>
+          </div>
+          <div class="quote-box">
+            <div class="box-label">Riferimento nella comunicazione</div>
+            <blockquote>${s.quote}</blockquote>
+          </div>
+        </div>
+      `;
+
+      stepTabs.forEach((tab, i) => {
+        tab.classList.remove("active", "completed");
+        if (i < index) tab.classList.add("completed");
+        if (i === index) tab.classList.add("active");
+      });
+
+      stepCounter.textContent = `Fase ${index + 1} di ${steps.length}`;
+      prevBtn.disabled = index === 0;
+      nextBtn.textContent = index === steps.length - 1 ? "Torna alla fase 1" : "Fase successiva";
+    }
+
+    stepTabs.forEach(tab => {
+      tab.addEventListener("click", () => renderStep(Number(tab.dataset.step)));
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentStep > 0) renderStep(currentStep - 1);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      renderStep(currentStep < steps.length - 1 ? currentStep + 1 : 0);
+    });
+
+    renderStep(0);
+
+    // --- TABS ---
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".panel");
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        panels.forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    // --- CHECKLIST ---
+    const checklistItems = document.querySelectorAll("#checklist li");
+    const checklistProgress = document.getElementById("checklistProgress");
+
+    function updateChecklistProgress() {
+      const done = document.querySelectorAll("#checklist li.done").length;
+      checklistProgress.textContent = `${done} di ${checklistItems.length} completati`;
+    }
+
+    checklistItems.forEach(li => {
+      const cb = li.querySelector("input[type='checkbox']");
+      li.addEventListener("click", e => {
+        if (e.target !== cb) cb.checked = !cb.checked;
+        li.classList.toggle("done", cb.checked);
+        updateChecklistProgress();
+      });
+    });
+
+    // --- VERIFICA DATE ---
+    const dateMinistero = document.getElementById("dateMinistero");
+    const dateScadenza = document.getElementById("dateScadenza");
+    const tlDateA = document.getElementById("tlDateA");
+    const tlDateB = document.getElementById("tlDateB");
+    const tlDelta = document.getElementById("tlDelta");
+    const tlCardA = document.getElementById("tlCardA");
+    const tlCardB = document.getElementById("tlCardB");
+    const verdictBox = document.getElementById("verdictBox");
+    const verdictIcon = document.getElementById("verdictIcon");
+    const verdictTitle = document.getElementById("verdictTitle");
+    const verdictText = document.getElementById("verdictText");
+
+    const icons = {
+      ok: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+      warn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+      err: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+    };
+
+    function formatItalianDate(iso) {
+      if (!iso) return "Data non inserita";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function diffDays(isoA, isoB) {
+      const [y1, m1, d1] = isoA.split("-").map(Number);
+      const [y2, m2, d2] = isoB.split("-").map(Number);
+      const utcA = Date.UTC(y1, m1 - 1, d1);
+      const utcB = Date.UTC(y2, m2 - 1, d2);
+      return Math.round((utcB - utcA) / (1000 * 60 * 60 * 24));
+    }
+
+    function checkDates() {
+      const dMin = dateMinistero.value;
+      const dScad = dateScadenza.value;
+
+      tlDateA.textContent = formatItalianDate(dMin);
+      tlDateB.textContent = formatItalianDate(dScad);
+      tlCardA.classList.remove("highlight-ok", "highlight-err");
+      tlCardB.classList.remove("highlight-ok", "highlight-err");
+
+      if (!dMin || !dScad) {
+        tlDelta.textContent = "deve precedere";
+        verdictBox.className = "verdict";
+        return;
+      }
+
+      const delta = diffDays(dMin, dScad);
+
+      if (delta > 0) {
+        const label = delta === 1 ? "1 giorno prima" : `${delta} giorni prima`;
+        tlDelta.textContent = label;
+        tlCardA.classList.add("highlight-ok");
+        tlCardB.classList.add("highlight-ok");
+
+        verdictBox.className = "verdict show ok";
+        verdictIcon.innerHTML = icons.ok;
+        verdictTitle.textContent = `Requisito cronologico rispettato (${label})`;
+        verdictText.textContent =
+          "La domanda al Ministero risulta presentata in data antecedente alla scadenza di iscrizione al Percorso Abilitante. Conserva la ricevuta o il numero di protocollo che comprova la data di presentazione.";
+      } else if (delta === 0) {
+        tlDelta.textContent = "stessa data";
+        verdictBox.className = "verdict show warn";
+        verdictIcon.innerHTML = icons.warn;
+        verdictTitle.textContent = "Stesso giorno: verifica necessaria";
+        verdictText.textContent =
+          "Il testo richiede una data «antecedente» al termine previsto. La presentazione nello stesso giorno della scadenza può generare contestazioni (o dipendere dall'orario esatto di chiusura): conviene procedere almeno il giorno precedente o acquisire conferma scritta dalla segreteria.";
+      } else {
+        const late = Math.abs(delta);
+        const label = late === 1 ? "1 giorno dopo" : `${late} giorni dopo`;
+        tlDelta.textContent = label;
+        tlCardA.classList.add("highlight-err");
+
+        verdictBox.className = "verdict show err";
+        verdictIcon.innerHTML = icons.err;
+        verdictTitle.textContent = `Requisito non soddisfatto (${label})`;
+        verdictText.textContent =
+          "La data di presentazione della domanda al Ministero è successiva alla scadenza di iscrizione al Percorso Abilitante. Per rientrare nella condizione indicata nella comunicazione, la richiesta al Ministero deve essere inoltrata prima della scadenza.";
+      }
+    }
+
+    dateMinistero.addEventListener("change", checkDates);
+    dateScadenza.addEventListener("change", checkDates);
+
+    // --- ACCORDION GLOSSARIO ---
+    document.querySelectorAll(".acc-trigger").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = btn.parentElement;
+        item.classList.toggle("open");
+      });
+    });
+  </script>
+</body>
+</html>
