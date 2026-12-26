@@ -59,6 +59,45 @@
       display: block;
       z-index: 1;
       cursor: crosshair;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #pen-cursor {
+      position: absolute;
+      z-index: 2;
+      display: none;
+      pointer-events: none;
+      border: 1px solid rgba(20, 24, 32, 0.9);
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95);
+      transform: translate(-50%, -50%);
+    }
+
+    #pen-cursor::before,
+    #pen-cursor::after {
+      content: '';
+      position: absolute;
+      background: rgba(20, 24, 32, 0.9);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.95);
+      border-radius: 1px;
+    }
+
+    #pen-cursor::before {
+      left: -6px;
+      right: -6px;
+      top: 50%;
+      height: 1px;
+      transform: translateY(-50%);
+    }
+
+    #pen-cursor::after {
+      top: -6px;
+      bottom: -6px;
+      left: 50%;
+      width: 1px;
+      transform: translateX(-50%);
     }
 
     /* Glassmorphism Toolbar Overlay */
@@ -699,9 +738,10 @@
 <body>
 
   <canvas id="canvas"></canvas>
+  <div id="pen-cursor" aria-hidden="true"></div>
 
   <div class="toolbar" id="toolbar">
-    <button class="tool-btn active" id="btn-pen" data-tool="pen" data-tooltip="Pen (Q)">
+      <button class="tool-btn active" id="btn-pen" data-tool="pen" data-tooltip="Pen (Q; stylus pressure supported)">
       <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
     </button>
     <button class="tool-btn" id="btn-rect" data-tool="rect" data-tooltip="Rectangle (E)">
@@ -868,8 +908,10 @@
       <kbd>X</kbd> <span>Axis Tool (X/Y Math Plane)</span>
       <kbd>B</kbd> <span>Fill/Bucket Tool</span>
       <kbd>A</kbd> <span>Eraser</span>
-      <kbd>Right Click</kbd> <span>Hold to temporarily erase / Snap Grid (before/while drawing)</span>
-      <kbd>Middle Drag</kbd> <span>Pan Canvas / Move View</span>
+      <kbd>Right Click</kbd> <span>Before drawing, temporarily erase and snap to grid; during a pen stroke, constrain it to a straight line (map a pen side button to right click)</span>
+      <kbd>Middle Drag</kbd> <span>Pan Canvas / Move View (map a pen side button to middle click)</span>
+      <kbd>Space + Drag</kbd> <span>Pan with your pen or mouse</span>
+      <kbd>Stylus Pressure</kbd> <span>Controls pen width when using a pressure-sensitive pen</span>
       <kbd>D</kbd> <span>Selection Tool (Box Select & Move)</span>
       <kbd>Alt</kbd> <span>Hold to temporarily Select & Move</span>
       <kbd>Shift</kbd> <span>(Sliders) Slow precision adjust / (Canvas) Snap lines or Eraser precision</span>
@@ -1005,6 +1047,7 @@
 
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
+    const penCursor = document.getElementById('pen-cursor');
 
     const toolbar = document.getElementById('toolbar');
     const palette = document.getElementById('palette-container');
@@ -1156,6 +1199,22 @@
       selectedStrokes: [],
       isDrawing: false,
       isPanning: false,
+      panButton: null,
+      spacePressed: false,
+      spaceUsedForPan: false,
+      activePointerId: null,
+      activePointerType: '',
+      activePointerEraser: false,
+      pointerButtons: 0,
+      pointerScreenX: 0,
+      pointerScreenY: 0,
+      pointerPressure: 0.5,
+      pointerPointerType: '',
+      pointerInside: false,
+      nativeCursorHiddenForPen: false,
+      isStraightLineActive: false,
+      straightLineBasePoints: null,
+      straightLineAnchor: null,
       isMovingStroke: false,
       isResizingStroke: false,
       isRotatingStroke: false,
@@ -1185,7 +1244,7 @@
       return strokesArray.map(s => {
         const clone = { ...s };
         if (s.type === 'group') clone.strokes = cloneStrokes(s.strokes);
-        if (s.points) clone.points = s.points.map(p => ({ x: p.x, y: p.y }));
+        if (s.points) clone.points = s.points.map(p => ({ ...p }));
         if (s.type === 'fill' && s.img) {
             const newCanvas = document.createElement('canvas');
             newCanvas.width = s.img.width; newCanvas.height = s.img.height;
@@ -1297,7 +1356,7 @@
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       const process = s => {
          if (s.type === 'group') { s.strokes.forEach(process); return; }
-         const w = s.width || 3;
+         const w = (s.width || 3) * (s.type === 'pen' && s.pressureSensitive ? 1.8 : 1);
          const updateW = (x, y) => {
            if (x - w < minX) minX = x - w; if (x + w > maxX) maxX = x + w;
            if (y - w < minY) minY = y - w; if (y + w > maxY) maxY = y + w;
@@ -1407,9 +1466,10 @@
         if (pts[i].y < minY) minY = pts[i].y;
         if (pts[i].y > maxY) maxY = pts[i].y;
       }
+      const maxPenRadius = stroke.width * (stroke.pressureSensitive ? 1.8 : 1);
       stroke.bounds = {
-        minX: minX - stroke.width, minY: minY - stroke.width,
-        maxX: maxX + stroke.width, maxY: maxY + stroke.width
+        minX: minX - maxPenRadius, minY: minY - maxPenRadius,
+        maxX: maxX + maxPenRadius, maxY: maxY + maxPenRadius
       };
       finalizeStrokeBounds(stroke);
     }
@@ -1463,7 +1523,7 @@
       if (!hasUsableBounds(stroke.bounds)) computeStrokeBounds(stroke);
       const bounds = stroke.bounds;
       if (!hasUsableBounds(bounds)) return false;
-      const tolerance = ((stroke.width || 3) / 2) + 15 / state.zoom;
+      const tolerance = ((stroke.width || 3) * (stroke.pressureSensitive ? 1.8 : 1) / 2) + 15 / state.zoom;
       
       if (pt.x < bounds.minX - tolerance || pt.x > bounds.maxX + tolerance ||
           pt.y < bounds.minY - tolerance || pt.y > bounds.maxY + tolerance) return false;
@@ -1659,7 +1719,12 @@
             const d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
             const steps = Math.ceil(d / maxDist);
             for (let j = 1; j <= steps; j++) {
-                newPts.push({x: p1.x + (p2.x - p1.x)*j/steps, y: p1.y + (p2.y - p1.y)*j/steps});
+                const t = j / steps;
+                const point = { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t };
+                if (Number.isFinite(p1.pressure) && Number.isFinite(p2.pressure)) {
+                  point.pressure = p1.pressure + (p2.pressure - p1.pressure) * t;
+                }
+                newPts.push(point);
             }
         }
         return newPts;
@@ -1723,7 +1788,7 @@
                       let toProcess = s.type === 'group' ? flattenStrokes([s]) : [s];
                       for (let sub of toProcess) {
                           if (sub.type !== 'image' && sub.type !== 'fill') {
-                              const fragments = erasePrecision(sub, pt, ((sub.width || 3)/2) + 15/state.zoom);
+                               const fragments = erasePrecision(sub, pt, ((sub.width || 3) * (sub.pressureSensitive ? 1.8 : 1) / 2) + 15/state.zoom);
                               fragments.forEach(f => {
                                   delete f.id;
                                   ensureStrokeId(f);
@@ -1783,6 +1848,55 @@
       ctx.stroke();
     }
 
+    function pressureWidthScale(pressure) {
+      const p = Math.max(0, Math.min(1, Number.isFinite(pressure) ? pressure : 0.5));
+      return 0.2 + 1.6 * Math.pow(p, 0.85);
+    }
+
+    function drawPressurePen(renderingContext, points, baseWidth, color) {
+      renderingContext.strokeStyle = color;
+      renderingContext.fillStyle = color;
+      renderingContext.setLineDash([]);
+
+      if (points.length === 1) {
+        const radius = baseWidth * pressureWidthScale(points[0].pressure) / 2;
+        renderingContext.beginPath();
+        renderingContext.arc(points[0].x, points[0].y, radius, 0, Math.PI * 2);
+        renderingContext.fill();
+        return;
+      }
+
+      const left = [], right = [], normals = [];
+      for (let i = 0; i < points.length; i++) {
+        const from = points[Math.max(0, i - 1)];
+        const to = points[Math.min(points.length - 1, i + 1)];
+        let dx = to.x - from.x, dy = to.y - from.y;
+        let length = Math.hypot(dx, dy);
+        if (length < 1e-5) { dx = 1; dy = 0; length = 1; }
+        const nx = -dy / length, ny = dx / length;
+        const radius = baseWidth * pressureWidthScale(points[i].pressure) / 2;
+        normals.push({ x: nx, y: ny });
+        left.push({ x: points[i].x + nx * radius, y: points[i].y + ny * radius });
+        right.push({ x: points[i].x - nx * radius, y: points[i].y - ny * radius });
+      }
+
+      const end = points[points.length - 1], endNormal = normals[normals.length - 1];
+      const start = points[0], startNormal = normals[0];
+      const endRadius = baseWidth * pressureWidthScale(end.pressure) / 2;
+      const startRadius = baseWidth * pressureWidthScale(start.pressure) / 2;
+      const endAngle = Math.atan2(endNormal.y, endNormal.x);
+      const startAngle = Math.atan2(-startNormal.y, -startNormal.x);
+
+      renderingContext.beginPath();
+      renderingContext.moveTo(left[0].x, left[0].y);
+      for (let i = 1; i < left.length; i++) renderingContext.lineTo(left[i].x, left[i].y);
+      renderingContext.arc(end.x, end.y, endRadius, endAngle, endAngle - Math.PI, true);
+      for (let i = right.length - 2; i >= 0; i--) renderingContext.lineTo(right[i].x, right[i].y);
+      renderingContext.arc(start.x, start.y, startRadius, startAngle, startAngle - Math.PI, true);
+      renderingContext.closePath();
+      renderingContext.fill();
+    }
+
     function renderStrokePath(stroke, renderingContext) {
       if (stroke.type === 'group') {
          stroke.strokes.forEach(s => renderStrokePath(s, renderingContext));
@@ -1822,6 +1936,11 @@
       }
 
       if (stroke.type === 'pen') {
+        if (stroke.pressureSensitive && pts.every(point => Number.isFinite(point.pressure))) {
+          drawPressurePen(renderingContext, pts, stroke.width, stroke.color);
+          renderingContext.restore();
+          return;
+        }
         if (pts.length === 1) {
           renderingContext.arc(pts[0].x, pts[0].y, stroke.width / 2, 0, Math.PI * 2);
           renderingContext.fillStyle = stroke.color;
@@ -2082,6 +2201,7 @@
       }
 
       ctx.restore();
+      renderPenCursor();
       zoomIndicator.textContent = `Zoom: ${Math.round(state.zoom * 100)}%`;
       coordIndicator.textContent = `X: ${Math.round(-state.cameraX)} Y: ${Math.round(-state.cameraY)}`;
     }
@@ -2518,7 +2638,28 @@
       return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 14 14, crosshair`;
     }
 
-    function handlePointerDown(e) {
+    function getInputButton(e, buttonOverride = null) {
+      if (buttonOverride !== null) return buttonOverride;
+      // Some browsers expose the pen's eraser end as button 5.
+      const eraserTip = e.button === 5 || (e.pointerType === 'pen' && ((e.buttons & 32) !== 0 || (state.activePointerEraser && e.button === 0)));
+      return eraserTip ? 2 : e.button;
+    }
+
+    function makePenPoint(e, worldPoint) {
+      const point = { x: worldPoint.x, y: worldPoint.y };
+      if (state.activePointerType === 'pen') {
+        let pressure = Number.isFinite(e.pressure) ? Math.max(0, Math.min(1, e.pressure)) : 0.5;
+        const points = state.tempStroke?.points;
+        if (points?.length && Number.isFinite(points[points.length - 1].pressure)) {
+          pressure = points[points.length - 1].pressure * 0.62 + pressure * 0.38;
+        }
+        point.pressure = pressure;
+      }
+      return point;
+    }
+
+    function handlePointerDown(e, buttonOverride = null) {
+      const button = getInputButton(e, buttonOverride);
       if (e.target.closest('#shape-context-menu') || e.target.closest('#color-picker-modal')) return;
       
       helpPanel.classList.add('hidden');
@@ -2529,18 +2670,27 @@
           selectColor(state.colorPickerOriginalColor);
       }
 
-      if (e.button === 1 || (e.button === 0 && e.spaceKey)) {
+      if (button === 1 || (button === 0 && state.spacePressed)) {
+        if (button === 0 && state.spacePressed) state.spaceUsedForPan = true;
         state.isPanning = true;
+        state.panButton = button;
         state.startCoords = { x: e.clientX, y: e.clientY };
         state.prevCoords = { x: state.cameraX, y: state.cameraY };
         canvas.style.cursor = 'grabbing';
         return;
       }
 
-      if (e.button === 2) {
+      if (button === 2) {
         if (state.isDrawing || state.isMovingStroke || state.isResizingStroke || state.isRotatingStroke || state.isMarqueeSelecting) {
-            state.actionSnapActive = true;
-            handlePointerMove(e);
+            if (state.tool === 'pen' && state.isDrawing && state.tempStroke?.points?.length) {
+              state.isStraightLineActive = true;
+              state.straightLineBasePoints = [{ ...state.tempStroke.points[0] }];
+              state.straightLineAnchor = { ...state.tempStroke.points[0] };
+              handlePointerMove(e);
+            } else {
+              state.actionSnapActive = true;
+              handlePointerMove(e);
+            }
             return;
         }
         if (!state.isRightClickErasing) {
@@ -2552,7 +2702,7 @@
         }
       }
 
-      if (e.button === 0 && state.isRightClickErasing) {
+      if (button === 0 && state.isRightClickErasing) {
           state.isRightClickErasing = false;
           if (state.eraserModified && state.strokesBeforeRightClickErase) {
               state.strokes = state.strokesBeforeRightClickErase;
@@ -2564,7 +2714,7 @@
           state.actionSnapActive = true;
       }
 
-      if (e.button !== 0 && e.button !== 2) return;
+      if (button !== 0 && button !== 2) return;
 
       if (state.tool === 'fill') {
           performFloodFill(e.clientX, e.clientY);
@@ -2620,7 +2770,7 @@
                     const worldBoxCenter = groupRot ? rotCenter : { x: (box.minX + box.maxX)/2, y: (box.minY + box.maxY)/2 };
                     state.rotationStartAngle = Math.atan2(rawWorld.y - worldBoxCenter.y, rawWorld.x - worldBoxCenter.x);
                     state.rotationCenter = worldBoxCenter;
-                    const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({x: p.x, y: p.y})) : null, scale: s.scale || 1, rotation: s.rotation || 0 };
+                    const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({...p})) : null, scale: s.scale || 1, rotation: s.rotation || 0 };
                     state.initialStrokesForMove = state.selectedStrokes.map(s => JSON.stringify(getOriginalData(s)));
                     return;
                 }
@@ -2632,7 +2782,7 @@
             state.hasModifiedStroke = false;
             state.resizeHandle = hitHandle;
             state.startCoords = rawWorld;
-            const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({x: p.x, y: p.y})) : null, scale: s.scale || 1, rotation: s.rotation || 0, width: s.width };
+            const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({...p})) : null, scale: s.scale || 1, rotation: s.rotation || 0, width: s.width };
             state.initialStrokesForMove = state.selectedStrokes.map(s => JSON.stringify(getOriginalData(s)));
             state.initialPointsBoundsForResize = groupBounds;
             return;
@@ -2665,7 +2815,7 @@
                     state.isMovingStroke = true;
                     state.hasModifiedStroke = false;
                     state.startCoords = rawWorld;
-                    const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({x: p.x, y: p.y})) : null, scale: s.scale || 1, rotation: s.rotation || 0 };
+                    const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({...p})) : null, scale: s.scale || 1, rotation: s.rotation || 0 };
                     state.initialStrokesForMove = state.selectedStrokes.map(s => JSON.stringify(getOriginalData(s)));
                 } else {
                     state.isMovingStroke = false;
@@ -2677,7 +2827,7 @@
                 state.isMovingStroke = true;
                 state.hasModifiedStroke = false;
                 state.startCoords = rawWorld;
-                const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({x: p.x, y: p.y})) : null, scale: s.scale || 1, rotation: s.rotation || 0 };
+                const getOriginalData = s => s.type === 'group' ? { type: 'group', strokes: s.strokes.map(getOriginalData) } : { points: s.points ? s.points.map(p => ({...p})) : null, scale: s.scale || 1, rotation: s.rotation || 0 };
                 state.initialStrokesForMove = state.selectedStrokes.map(s => JSON.stringify(getOriginalData(s)));
             }
         } else {
@@ -2702,7 +2852,13 @@
 
       state.isDrawing = true;
       state.startCoords = (state.tool === 'pen' && !state.actionSnapActive) ? rawWorld : snappedWorld;
-      state.tempStroke = { type: state.tool, color: state.color, width: state.width, points: [state.startCoords, state.startCoords] };
+      state.tempStroke = {
+        type: state.tool,
+        color: state.color,
+        width: state.width,
+        pressureSensitive: state.tool === 'pen' && state.activePointerType === 'pen',
+        points: [state.startCoords, state.startCoords]
+      };
       if (state.tool === 'axis') state.tempStroke.gridSize = state.gridSize;
       if (state.tool === 'ellipse' || state.tool === 'rect' || state.tool === 'triangle') {
         state.tempStroke.startAngle = 0;
@@ -2714,7 +2870,7 @@
       if (state.tool === 'rect' || state.tool === 'triangle') {
         state.tempStroke.startFromCenter = e.ctrlKey || e.metaKey;
       }
-      if (state.tool === 'pen') state.tempStroke.points = [state.startCoords];
+      if (state.tool === 'pen') state.tempStroke.points = [makePenPoint(e, state.startCoords)];
       triggerRedraw();
     }
 
@@ -2798,7 +2954,7 @@
                   } else if (t.points) {
                       const oldCenter = getStrokeTransformCenter(o);
                       const newCenter = rotatePoint(oldCenter, groupCenter, angle);
-                      t.points = o.points.map(point => ({ x: point.x + newCenter.x - oldCenter.x, y: point.y + newCenter.y - oldCenter.y }));
+                      t.points = o.points.map(point => ({ ...point, x: point.x + newCenter.x - oldCenter.x, y: point.y + newCenter.y - oldCenter.y }));
                       
                       if (t.type === 'ellipse') {
                           // Preserve explicit sweep angles exactly as drawn; context rotation handles visual orbit
@@ -2881,7 +3037,7 @@
                           t.points = o.points.map(p => {
                               const relX = origW === 0 ? 0 : (p.x - origMinX) / origW;
                               const relY = origH === 0 ? 0 : (p.y - origMinY) / origH;
-                              return { x: newMinX + relX * (newMaxX - newMinX), y: newMinY + relY * (newMaxY - newMinY) };
+                               return { ...p, x: newMinX + relX * (newMaxX - newMinX), y: newMinY + relY * (newMaxY - newMinY) };
                           });
                       }
                       if (groupRot) {
@@ -2949,7 +3105,7 @@
               if (t.type === 'group') {
                   t.strokes.forEach((sub, j) => movePoints(sub, o.strokes[j]));
               } else if (t.points) {
-                  t.points = o.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
+              t.points = o.points.map(p => ({ ...p, x: p.x + dx, y: p.y + dy }));
               }
           };
           movePoints(stroke, originalData);
@@ -2991,15 +3147,25 @@
         return;
       }
 
+      if (state.tool === 'pen' && state.isStraightLineActive && state.tempStroke && state.straightLineAnchor) {
+        const endpoint = applyConstraints(state.straightLineAnchor, rawWorld);
+        const penPoint = makePenPoint(e, endpoint);
+        state.tempStroke.points = [...state.straightLineBasePoints, penPoint];
+        triggerRedraw();
+        return;
+      }
+
       if (state.tool === 'pen') {
+        const penWorld = state.actionSnapActive ? snappedWorld : rawWorld;
+        const penPoint = makePenPoint(e, penWorld);
         if (e.shiftKey) {
           if (e.ctrlKey || e.metaKey) {
-            state.tempStroke.points = [state.startCoords, applyConstraints(state.startCoords, snappedWorld)];
+            state.tempStroke.points = [state.tempStroke.points[0], { ...penPoint, ...applyConstraints(state.startCoords, penWorld) }];
           } else {
-            state.tempStroke.points = [state.startCoords, snappedWorld];
+            state.tempStroke.points = [state.tempStroke.points[0], penPoint];
           }
         } else {
-          state.tempStroke.points.push(snappedWorld);
+          state.tempStroke.points.push(penPoint);
         }
       } else {
         state.tempStroke.points[1] = e.shiftKey ? applyConstraints(state.startCoords, snappedWorld) : snappedWorld;
@@ -3007,14 +3173,38 @@
       triggerRedraw();
     }
 
-    function handlePointerUp(e) {
-      if (state.isPanning) {
+    function clearStraightLineMode() {
+      state.isStraightLineActive = false;
+      state.straightLineBasePoints = null;
+      state.straightLineAnchor = null;
+    }
+
+    function handlePointerUp(e, cancelled = false, buttonOverride = null) {
+      const button = cancelled ? 0 : getInputButton(e, buttonOverride);
+      if (state.isPanning && (cancelled || button === state.panButton)) {
         state.isPanning = false;
+        state.panButton = null;
         canvas.style.cursor = 'crosshair';
         return;
       }
 
-      if (e.button === 2) {
+      if (cancelled) clearStraightLineMode();
+
+      if (cancelled && state.isRightClickErasing) {
+          state.isRightClickErasing = false;
+          state.isDrawing = false;
+          if (state.eraserModified) saveHistory();
+          state.eraserModified = false;
+          state.strokesBeforeRightClickErase = null;
+          setTool(state.previousTool);
+          return;
+      }
+
+      if (button === 2) {
+          if (state.isStraightLineActive) {
+              clearStraightLineMode();
+              return;
+          }
           if (state.isRightClickErasing) {
               state.isRightClickErasing = false;
               state.isDrawing = false;
@@ -3031,8 +3221,9 @@
           return;
       }
 
-      if (e.button === 0) {
+      if (button === 0) {
           state.actionSnapActive = false;
+          clearStraightLineMode();
           
           if (state.isResizingStroke) {
             state.isResizingStroke = false; state.initialPointsBoundsForResize = null; 
@@ -3111,9 +3302,10 @@
                             const center = getStrokeTransformCenter(stroke);
                             pts = pts.map(p => rotatePoint(p, center, stroke.rotation));
                         }
-                        if (pts.length === 1 && pts[0].x >= minX && pts[0].x <= maxX && pts[0].y >= minY && pts[0].y <= maxY) return true;
+                        const strokeMargin = (stroke.width || 3) * (stroke.pressureSensitive ? 1.8 : 1) / 2;
+                        if (pts.length === 1 && pts[0].x >= minX - strokeMargin && pts[0].x <= maxX + strokeMargin && pts[0].y >= minY - strokeMargin && pts[0].y <= maxY + strokeMargin) return true;
                         for (let i = 0; i < pts.length - 1; i++) {
-                            if (lineRectIntersect(pts[i], pts[i+1], minX, minY, maxX, maxY)) return true;
+                            if (lineRectIntersect(pts[i], pts[i+1], minX - strokeMargin, minY - strokeMargin, maxX + strokeMargin, maxY + strokeMargin)) return true;
                         }
                     }
                     return false;
@@ -3158,6 +3350,65 @@
           state.tempStroke = null;
           triggerRedraw();
       }
+    }
+
+    function pointerMaskForButton(button) {
+      if (button === 0) return 1;
+      if (button === 1) return 4;
+      if (button === 2) return 2;
+      if (button === 5) return 32;
+      return 0;
+    }
+
+    function updatePointerVisual(e) {
+      if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
+      state.pointerScreenX = e.clientX;
+      state.pointerScreenY = e.clientY;
+      if (Number.isFinite(e.pressure) && e.pressure > 0) state.pointerPressure = e.pressure;
+      state.pointerPointerType = e.pointerType || state.activePointerType || state.pointerPointerType;
+      state.pointerInside = e.clientX >= 0 && e.clientY >= 0 && e.clientX <= window.innerWidth && e.clientY <= window.innerHeight;
+      renderPenCursor();
+    }
+
+    function renderPenCursor() {
+      if (!state.pointerInside || state.pointerPointerType !== 'pen') {
+        penCursor.style.display = 'none';
+        if (state.nativeCursorHiddenForPen) {
+          canvas.style.cursor = 'crosshair';
+          state.nativeCursorHiddenForPen = false;
+        }
+        return;
+      }
+      canvas.style.cursor = 'none';
+      state.nativeCursorHiddenForPen = true;
+      const radius = state.tool === 'pen'
+        ? Math.max(2, state.width * state.zoom * pressureWidthScale(state.pointerPressure) / 2)
+        : 5;
+      penCursor.style.width = `${radius * 2}px`;
+      penCursor.style.height = `${radius * 2}px`;
+      penCursor.style.left = `${state.pointerScreenX}px`;
+      penCursor.style.top = `${state.pointerScreenY}px`;
+      penCursor.style.display = 'block';
+    }
+
+    function handlePointerButtonChanges(e, currentButtons) {
+      const previousButtons = state.pointerButtons || 0;
+      if (currentButtons === previousButtons) return false;
+      const actions = [
+        { mask: 1, button: 0 },
+        { mask: 2 | 32, button: 2 },
+        { mask: 4, button: 1 }
+      ];
+      const releasedActions = actions.filter(action => (previousButtons & action.mask) && !(currentButtons & action.mask));
+      const pressedActions = actions.filter(action => !(previousButtons & action.mask) && (currentButtons & action.mask));
+
+      if (releasedActions.length) handlePointerMove(e);
+      releasedActions.forEach(action => handlePointerUp(e, false, action.button));
+      pressedActions.forEach(action => handlePointerDown(e, action.button));
+
+      state.pointerButtons = currentButtons;
+      state.activePointerEraser = e.pointerType === 'pen' && (currentButtons & 32) !== 0;
+      return true;
     }
 
     function handleZoom(e) {
@@ -3249,11 +3500,120 @@
       }
     }
 
-    canvas.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('mousemove', handlePointerMove);
-    window.addEventListener('mouseup', handlePointerUp);
+    canvas.addEventListener('pointerdown', e => {
+      if (state.activePointerId !== null && state.activePointerId !== e.pointerId) return;
+      if (e.pointerType === 'touch') e.preventDefault();
+      state.activePointerId = e.pointerId;
+      state.activePointerType = e.pointerType || 'mouse';
+      state.activePointerEraser = e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) !== 0);
+      state.pointerButtons = e.buttons || pointerMaskForButton(e.button);
+      updatePointerVisual(e);
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      handlePointerDown(e);
+      renderPenCursor();
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (state.activePointerId !== null && state.activePointerId !== e.pointerId) return;
+      updatePointerVisual(e);
+      if (state.activePointerId === e.pointerId && handlePointerButtonChanges(e, e.buttons || 0)) {
+        renderPenCursor();
+        return;
+      }
+      let samples = [];
+      if (state.activePointerId === e.pointerId && typeof e.getCoalescedEvents === 'function') {
+        try { samples = e.getCoalescedEvents() || []; } catch (_) { samples = []; }
+      }
+      if (samples.length) samples.forEach(handlePointerMove);
+      else handlePointerMove(e);
+      renderPenCursor();
+    });
+    canvas.addEventListener('pointerup', e => {
+      if (state.activePointerId !== null && state.activePointerId !== e.pointerId) return;
+      updatePointerVisual(e);
+      const currentButtons = e.buttons || 0;
+      if (state.activePointerId === e.pointerId && handlePointerButtonChanges(e, currentButtons)) {
+        state.pointerButtons = currentButtons;
+      } else {
+        handlePointerUp(e);
+        state.pointerButtons = currentButtons;
+      }
+      if (e.buttons === 0) {
+        state.activePointerId = null;
+        state.activePointerType = '';
+        state.activePointerEraser = false;
+        state.pointerButtons = 0;
+        try { if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      renderPenCursor();
+    });
+    canvas.addEventListener('pointerleave', () => {
+      if (state.activePointerId === null) {
+        state.pointerInside = false;
+        renderPenCursor();
+      }
+    });
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) return;
+      e.preventDefault();
+      const mask = pointerMaskForButton(e.button);
+      if (!mask || (state.pointerButtons & mask)) return;
+      state.pointerButtons |= mask;
+      handlePointerDown(e, e.button);
+      renderPenCursor();
+    });
+    canvas.addEventListener('mouseup', e => {
+      if (e.button === 0) return;
+      const mask = pointerMaskForButton(e.button);
+      if (!mask || !(state.pointerButtons & mask)) return;
+      handlePointerMove(e);
+      state.pointerButtons &= ~mask;
+      handlePointerUp(e, false, e.button);
+      renderPenCursor();
+      e.preventDefault();
+    });
+    canvas.addEventListener('auxclick', e => e.preventDefault());
+    canvas.addEventListener('pointercancel', e => {
+      if (state.activePointerId !== e.pointerId) return;
+      handlePointerUp(e, true);
+      state.activePointerId = null;
+      state.activePointerType = '';
+      state.activePointerEraser = false;
+      state.pointerButtons = 0;
+      state.isPanning = false;
+      state.panButton = null;
+      state.actionSnapActive = false;
+      clearStraightLineMode();
+    });
+    canvas.addEventListener('lostpointercapture', e => {
+      if (state.activePointerId !== e.pointerId) return;
+      handlePointerUp(e, true);
+      state.activePointerId = null;
+      state.activePointerType = '';
+      state.activePointerEraser = false;
+      state.pointerButtons = 0;
+      state.isPanning = false;
+      state.panButton = null;
+      state.actionSnapActive = false;
+      clearStraightLineMode();
+    });
     canvas.addEventListener('wheel', handleZoom, { passive: false });
     window.addEventListener('keydown', handleKeyboard);
+    window.addEventListener('keydown', e => {
+      const activeElement = document.activeElement;
+      const spaceBelongsToControl = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeElement.tagName) || activeElement.isContentEditable;
+      if (e.code === 'Space' && !e.repeat && !spaceBelongsToControl) {
+        state.spacePressed = true;
+        state.spaceUsedForPan = false;
+        if (!['BUTTON', 'A'].includes(activeElement.tagName)) e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') {
+        if (state.spaceUsedForPan) e.preventDefault();
+        state.spacePressed = false;
+        state.spaceUsedForPan = false;
+      }
+    });
 
     window.addEventListener('keyup', e => {
       if (e.key === 'Alt') {
@@ -3266,6 +3626,19 @@
     });
 
     window.addEventListener('blur', () => {
+        if (state.activePointerId !== null) handlePointerUp({}, true);
+        state.activePointerId = null;
+        state.activePointerType = '';
+        state.activePointerEraser = false;
+        state.pointerButtons = 0;
+        state.isPanning = false;
+        state.panButton = null;
+        state.spacePressed = false;
+        state.spaceUsedForPan = false;
+        state.actionSnapActive = false;
+        state.pointerInside = false;
+        renderPenCursor();
+        clearStraightLineMode();
         if (state.isAltSelecting) { state.isAltSelecting = false; setTool(state.previousToolForAlt); }
         if (state.isRightClickErasing) { state.isRightClickErasing = false; setTool(state.previousTool); }
         if (state.isRotatingStroke) {
@@ -3279,6 +3652,7 @@
 
     function setTool(toolName) {
       state.tool = toolName;
+      clearStraightLineMode();
       document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tool') === toolName));
       canvas.style.cursor = 'crosshair';
       
